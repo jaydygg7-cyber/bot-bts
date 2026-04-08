@@ -13,10 +13,10 @@ URLS = [
 
 bot = telegram.Bot(token=TOKEN)
 
-avisado = False
+# Ahora guarda estado por cada URL
+avisados = {url: False for url in URLS}
 
 def revisar():
-    global avisado
     headers = {"User-Agent": "Mozilla/5.0"}
 
     for url in URLS:
@@ -24,20 +24,23 @@ def revisar():
             r = requests.get(url, headers=headers, timeout=10)
             texto = r.text.lower()
 
-            if "buy" in texto or "available" in texto or "boletos" in texto:
-                if not avisado:
+            print(f"Revisando {url[:50]}...")
+
+            if any(palabra in texto for palabra in ["buy", "available", "tickets", "boletos"]):
+                if not avisados[url]:
                     bot.send_message(
                         chat_id=CHAT_ID,
                         text=f"🚨 ¡BOLETOS DISPONIBLES! 🚨\n{url}"
                     )
-                    avisado = True
+                    avisados[url] = True
+                    print("¡Alerta enviada!")
             else:
-                avisado = False
+                avisados[url] = False
 
-        except:
-            print(f"Error con {url}")
+        except Exception as e:
+            print(f"Error con {url}: {e}")
 
 while True:
-    print("Revisando...")
+    print("Revisando todo...")
     revisar()
     time.sleep(60)
